@@ -651,6 +651,63 @@ test("custom footer segments preserve evidence meanings, off/error safety and ve
   } finally { if (oldColor === undefined) delete process.env.NO_COLOR; else process.env.NO_COLOR = oldColor; }
 });
 
+test("format and preset status share a read-only report with effective template and preset previews", async () => {
+  const cwd = tempDir(); const home = tempDir(); const paths = configPaths(cwd, home);
+  const harness = createExtensionHarness(cwd, home);
+  try {
+    async function showStatus() {
+      const start = harness.notifications.length;
+      for (const name of ["service-tier-status-format", "service-tier-status-preset"]) {
+        const command = harness.commands.get(name)!;
+        for (const arg of ["status", ""]) await command.handler(arg, harness.ctx);
+      }
+      const notices = harness.notifications.slice(start);
+      assert.equal(notices.length, 4);
+      const report = notices[0]!;
+      assert.equal(report.type, "info");
+      for (const notice of notices.slice(1)) assert.deepEqual(notice, report);
+      return report.message;
+    }
+
+    const sections = (await showStatus()).split("\n\n");
+    assert.deepEqual(sections.map(section => section.split("\n")[0]), [
+      "[pi-provider-service-tier] Footer format status",
+      "Current template (built-in: minimal)",
+      "Presets (example: priority falls back to default)",
+      "Commands (user settings)",
+      "Template tips",
+      "User settings (project overrides take precedence)",
+    ]);
+    assert.equal(sections[1], "Current template (built-in: minimal)\n  {label}: {symbol} {tier}");
+    assert.deepEqual(sections[2]?.split("\n").slice(1), [
+      "  minimal (default): service_tier: ⚡ priority",
+      `    Template: ${STATUS_FORMAT_PRESETS.minimal}`,
+      "  medium: service_tier: ⚡ priority | fallback",
+      `    Template: ${STATUS_FORMAT_PRESETS.medium}`,
+      "  long: service_tier: ⚡ priority | fallback → default",
+      `    Template: ${STATUS_FORMAT_PRESETS.long}`,
+    ]);
+    assert.ok(sections[3]?.includes("/service-tier-status-format reset"));
+    assert.equal(sections[5], `User settings (project overrides take precedence)\n  ${paths.user}`);
+    assert.deepEqual(Object.values(paths).map(path => existsSync(path)), [false, false, false]);
+
+    const projectTemplate = 'Project: {tier}{" | "support}';
+    writeConfig(paths.user, { statusFormat: "User: {tier}" });
+    for (const [statusFormat, display] of [
+      [projectTemplate, projectTemplate],
+      ["   ", "(Normal footer hidden by a blank template)"],
+    ]) {
+      writeConfig(paths.project, { statusFormat });
+      const settings = [paths.user, paths.project];
+      const before = settings.map(path => readFileSync(path, "utf8"));
+      assert.equal((await showStatus()).split("\n\n")[1], `Current template\n  ${display}`);
+      assert.deepEqual(settings.map(path => readFileSync(path, "utf8")), before);
+    }
+    assert.equal(existsSync(paths.map), false);
+    assert.equal(harness.statuses.length, 0);
+  } finally { harness.restore(); rmSync(cwd, { recursive: true, force: true }); rmSync(home, { recursive: true, force: true }); }
+});
+
 test("status-format command creates only an explicitly saved user config and keeps status/reset/invalid input read-only", async () => {
   const cwd = tempDir(); const home = tempDir(); const paths = configPaths(cwd, home);
   const harness = createExtensionHarness(cwd, home);
@@ -753,19 +810,11 @@ test("status presets wrap user formats, preserve settings/evidence and respect p
   try {
     const command = harness.commands.get("service-tier-status-preset")!;
     assert.ok(command.description.includes("minimal (default)"));
-    for (const arg of ["", "status", "invalid", "constructor", "__proto__"]) {
+    for (const arg of ["invalid", "constructor", "__proto__"]) {
       await command.handler(arg, harness.ctx);
       assert.deepEqual(Object.values(paths).map(path => existsSync(path)), [false, false, false]);
     }
-    assert.ok(harness.notifications.some(({ message }) => message.includes('Footer statusFormat: minimal (default) "{label}: {symbol} {tier}".')));
     assert.ok(harness.notifications.some(({ message, type }) => type === "error" && message.includes("minimal (default) saves the default template")));
-    for (const line of [
-      "minimal (default): {label}: {symbol} {tier}",
-      'medium: {label}: {symbol} {tier}{" | "support}',
-      'long: {label}: {symbol} {tier}{" | "support}{" → "fallback}',
-    ]) {
-      assert.ok(harness.notifications.some(({ message }) => message.split("\n").includes(line)), line);
-    }
     await command.handler("long", harness.ctx);
     assert.equal(readConfig(paths.user)?.statusFormat, '{label}: {symbol} {tier}{" | "support}{" → "fallback}');
     assert.equal(harness.statuses.at(-1)?.value, "service_tier: ○ off");
