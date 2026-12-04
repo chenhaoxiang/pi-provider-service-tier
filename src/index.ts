@@ -1102,22 +1102,42 @@ async function handleUnknownBehaviorCommand(args: string, ctx: ExtensionCommandC
   notify(ctx, `user-global unknownModelBehavior set to ${arg}.`, "info");
 }
 
+function statusFormatMessage(config: EffectiveConfig): string {
+  const template = config.statusFormat ?? DEFAULT_STATUS_FORMAT;
+  const example = { label: STATUS_LABEL, symbol: STATUS_ICON, tier: "priority", support: "fallback", fallback: "default" };
+  return [
+    "Footer format status",
+    "",
+    `Current template${config.statusFormat === undefined ? ` (built-in: ${DEFAULT_STATUS_PRESET})` : ""}`,
+    `  ${template.trim() ? template : "(Normal footer hidden by a blank template)"}`,
+    "",
+    `Presets (example: ${example.tier} falls back to ${example.fallback})`,
+    ...Object.entries(STATUS_FORMAT_PRESETS).flatMap(([name, preset]) => [
+      `  ${statusPresetLabel(name)}: ${formatStatus(example, preset) ?? "(hidden)"}`,
+      `    Template: ${preset}`,
+    ]),
+    "",
+    "Commands (user settings)",
+    `  Save preset:     /${COMMAND_STATUS_PRESET} <preset>`,
+    `  Save template:   /${COMMAND_STATUS_FORMAT} <template>`,
+    `  Remove override: /${COMMAND_STATUS_FORMAT} reset`,
+    "",
+    "Template tips",
+    `  Tokens: ${STATUS_FORMAT_TOKENS.map(token => `{${token}}`).join(", ")}`,
+    "  Replace {label}: with text such as Tier: to rename the label.",
+    '  {" | "support} adds " | " only if {support} is nonempty.',
+    '  On a mismatch, {support} is "fallback"; {fallback} is the reported tier.',
+    "",
+    "User settings (project overrides take precedence)",
+    `  ${config.paths.user}`,
+  ].join("\n");
+}
+
 async function handleStatusFormatCommand(args: string, ctx: ExtensionCommandContext): Promise<void> {
   const arg = args.trim();
   const paths = getPaths(ctx);
   if (!arg || arg === "status") {
-    const config = readEffectiveConfig(paths);
-    notify(ctx, [
-      `Footer statusFormat: ${config.statusFormat === undefined ? `${statusPresetLabel(DEFAULT_STATUS_PRESET)} ${JSON.stringify(DEFAULT_STATUS_FORMAT)}` : JSON.stringify(config.statusFormat)}.`,
-      `User file: ${paths.user}. Project overrides take precedence.`,
-      `Tokens: ${STATUS_FORMAT_TOKENS.map(token => `{${token}}`).join(", ")}.`,
-      "The template replaces the entire footer, including service_tier:. Use literal text instead of {label}: to change the prefix, for example:",
-      '/service-tier-status-format Tier: {symbol} {tier}{" | "support}{" → "fallback}',
-      "{support} shows fallback for a tier mismatch; {fallback} shows the reported tier (empty otherwise).",
-      'Use {" | "support} or {" → "fallback} to show a prefix only with a nonempty segment. Put spaces inside the quotes; separators outside tokens remain literal.',
-      "Presets: /service-tier-status-preset <preset>",
-      ...Object.entries(STATUS_FORMAT_PRESETS).map(([name, template]) => `${statusPresetLabel(name)}: ${template}`),
-    ].join("\n"), "info");
+    notify(ctx, statusFormatMessage(readEffectiveConfig(paths)), "info");
     return;
   }
   let format: string | undefined;
