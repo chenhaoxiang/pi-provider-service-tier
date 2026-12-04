@@ -112,7 +112,9 @@ Ordinary tokens and surrounding text are unchanged: `{tier} | {support}` still k
 /service-tier-status-preset status
 ```
 
-No argument or `status` shows the effective format and all preset templates without saving. Completion labels show `minimal (default)` but insert the raw `minimal` argument. Every preset explicitly saves its template in user settings, creating the file if missing; it does not remove a project override. An absent `statusFormat` renders through the minimal template without creating a default property/file. Use `/service-tier-status-format reset` to remove the user override and return to minimal unless a project format takes precedence. Presets store no separate setting and do not change tiers, support records, or Probe policy.
+Run either command with `status` or no argument for the same read-only report. It shows the effective template first, followed by preset previews and templates, usage examples, and the user settings path. The previews illustrate a `priority` request falling back to `default`, not the current model's tier.
+
+Completion labels show `minimal (default)` but insert the raw `minimal` argument. Every preset explicitly saves its template in user settings, creating the file if missing; it does not remove a project override. An absent `statusFormat` renders through the minimal template without creating a default property/file. Use `/service-tier-status-format reset` to remove the user override and return to minimal unless a project format takes precedence. Presets store no separate setting and do not change tiers, support records, or Probe policy.
 
 Existing saved templates are not rewritten automatically. Reapply a preset to adopt its latest template, including conditional separators in `medium`/`long` and labels in older minimal/medium formats. Custom formats can still omit `{label}:` to hide the prefix.
 
