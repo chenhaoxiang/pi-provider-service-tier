@@ -4,6 +4,15 @@ Notable changes to this package are documented here.
 
 ## Unreleased
 
+## [0.1.9-fork.1] - 2026-12-13
+
+- Integrate community `0.1.9` through `c99a6f9f9025e835c4299ab1071264f8b652db11` (release prep `a41b5f64` and provider protocol docs `c99a6f9f`).
+- Retain session-local GPT Fast mode, exact provider/model/API/auth guards, isolated v3 support storage and sanitized footer metadata.
+
+## [0.1.8-fork.3] - 2026-12-04
+
+- Integrate community updates through `e8cc1ff` (unified read-only footer format status report and ignore rules) while retaining fork Fast-mode and storage safety contracts.
+
 ## [0.1.8-fork.2] - 2026-11-18
 
 - Reissue the maintained release with portable `SHA256SUMS` filenames; the source and runtime behavior are unchanged. The prior `0.1.8-fork.1` assets remain immutable for audit and rollback.
@@ -26,6 +35,14 @@ Notable changes to this package are documented here.
 ## [0.1.7-fork.3] - 2026-10-21
 
 - Integrate community main fccdf74d with API/auth-scoped support evidence, preset retirement, tier picker and footer formatting; retain session-local GPT Fast and one-time rejection fallback without manufacturing support evidence.
+
+## [0.1.9] - 2026-12-08
+
+### Changed
+
+- Show the same read-only report from both footer format commands when called with `status` or no argument. The report shows the effective template, preset previews and templates, usage examples, and the user settings path.
+
+## [0.1.8] - 2026-11-17
 
 ### Added
 
@@ -109,5 +126,7 @@ Notable changes to this package are documented here.
 - Renamed the npm package to the unscoped `pi-provider-service-tier` package identity.
 - Updated package metadata for the `0.1.6` release.
 
+[0.1.9]: https://github.com/luxmargos/pi-provider-service-tier/compare/0.1.8...0.1.9
+[0.1.8]: https://github.com/luxmargos/pi-provider-service-tier/compare/0.1.7...0.1.8
 [0.1.7]: https://github.com/luxmargos/pi-provider-service-tier/compare/0.1.6...0.1.7
 [0.1.6]: https://github.com/luxmargos/pi-provider-service-tier/compare/0.1.5...0.1.6
